@@ -248,23 +248,25 @@ No single open-source project found in this review is a drop-in replacement that
 | **Finite-area or surface-source modeling** | Represents the multiple incident directions that blur a caustic under nearby LEDs or extended emitters | Requires a source model and flux-aware rendering; the current executable assumes one parallel incident direction. See *Computational Caustic Design for Surface Light Source*. |
 | **Wave-optics / differentiable Fourier propagation** | Captures diffraction, interference, phase, coherence, and diffractive optical elements | It is not a replacement for this geometric caustic solver at large-scale refractive surfaces, but it is the correct validation or design layer when feature sizes approach the wavelength. |
 
-### Open-source projects worth checking
+### Open-source projects in and around computational caustics
 
-#### Direct caustic-design implementations
+The first subsection contains direct caustic implementations. The following subsections are adjacent infrastructure: they solve broader optical or rendering problems and are useful when extending, validating, or replacing one stage of this pipeline.
+
+#### Direct computational-caustics implementations
 - [EPFL Computational Caustics project](https://www.epfl.ch/labs/gcm/research-projects/computational-caustics/) — project overview, physical prototypes, and the foundational publication list. The [prototype gallery](https://www.epfl.ch/labs/gcm/research-projects/computational-caustics/caustics-prototypes/) is useful for understanding the intended fabricated output.
 
 - [`dylanmsu/poisson_caustic_design`](https://github.com/dylanmsu/poisson_caustic_design) — MIT-licensed C++ predecessor. It implements the Poisson-based continuous-surface method, exports solid OBJ geometry, and is easier to build than this project. Its own README identifies `fast_caustic_design` as the faster, higher-contrast successor.
 - [`isotropo/fast_caustic_design`](https://github.com/isotropo/fast_caustic_design) — this fork. The implementation is compact and useful for studying regular-grid OT, transport-map interpolation, inverse Snell law, and Ceres normal integration.
 - [`Graysonnwu/Caustic-Design`](https://github.com/Graysonnwu/Caustic-Design) — an older GUI-oriented C++ project with separate OT and target-surface stages, CGAL power diagrams, SuiteSparse, and Ceres. It is useful for historical comparison, but its Qt4/CGAL-era build instructions and repository-scale dependencies make it a poor modern default. Check the repository before reusing code; no clear license was exposed in the repository metadata reviewed here.
 
-#### Differentiable geometric optics
+#### Adjacent geometric and differentiable optics
 
 - [`vccimaging/DiffOptics`](https://github.com/vccimaging/DiffOptics) — MIT-licensed PyTorch implementation of **dO**, with memory-efficient differentiable ray/surface intersections, adjoint backpropagation, and an included [`caustic_pyramid.py`](https://github.com/vccimaging/DiffOptics/blob/master/examples/caustic_pyramid.py) example. Strong starting point for replacing the fixed normal-integration loop with image-loss optimization.
 - [`optiland/optiland`](https://github.com/optiland/optiland) — MIT-licensed Python optical-design platform with NumPy and PyTorch backends, freeform surfaces, analysis tools, and differentiable ray tracing. It is broader than caustics and its non-sequential features are still marked pre-release, but it is useful for material models, ray diagnostics, and comparative forward simulation.
 - [`mitsuba-renderer/mitsuba3`](https://github.com/mitsuba-renderer/mitsuba3) — research renderer with scalar, spectral, polarized, CPU, GPU, and differentiable variants. Use it as a high-quality forward/inverse-rendering reference or validation backend, not as a ready-made prescribed-irradiance caustic optimizer. Its BSD-style license includes an additional enhancements clause; read the upstream `LICENSE` before embedding it.
 - [`vccimaging/DeepLens`](https://github.com/vccimaging/DeepLens) — Apache-2.0 PyTorch simulator spanning geometric ray tracing, wave propagation, hybrid ray-wave models, and surrogate PSFs. It targets computational imaging and automated lens design rather than projected caustic artwork, but its modular differentiable models are relevant for extending this project.
 
-#### Wave and Fourier optics
+#### Adjacent wave and Fourier optics
 
 - [`MatthewFilipovich/torchoptics`](https://github.com/MatthewFilipovich/torchoptics) — MIT-licensed PyTorch library for differentiable Fourier optics, including scalar propagation, polarization, arbitrary spatial coherence, and trainable optical elements. Use it when diffraction or phase optimization matters; it does not solve this repository's geometric surface inverse problem.
 - [HCIPy](https://github.com/ehpor/hcipy) — MIT-licensed Python framework for wavefront propagation, adaptive optics, coronagraphy, and high-contrast imaging. It is an analysis and propagation toolkit, not a refractive-caustic surface designer.
