@@ -339,6 +339,48 @@ The lowest-risk modernization path is hybrid rather than a rewrite:
 
 This sequence preserves the current algorithm's strongest property—globally coherent transport—while addressing its main gaps: idealized illumination, hardcoded optics, weak forward validation, and fixed integration heuristics.
 
+## Manufacturing and physical application considerations
+
+The exported OBJ is design geometry, not a validated optical part. Manufacturing changes the surface shape, refractive index, roughness, scattering, reflectance, and alignment. Treat fabrication as part of the optical loop: measure a sample, update the model, and compare the measured projection with a forward simulation.
+
+### First prototype: clear SLA resin
+
+Clear SLA is a sensible first prototype route because it is fast and can reproduce complex freeform geometry. It is not automatically optical-grade. Layer stair-stepping, support scars, trapped or incompletely washed resin, haze, surface roughness, and post-cure dimensional changes can dominate the projected image.
+
+- Print a small calibration coupon and a low-resolution lens before committing to a large or high-contrast design.
+- Keep supports and their removal marks away from the optical faces where the process allows. Record print orientation, layer height, resin batch, wash procedure, and cure schedule.
+- Wash, dry, and post-cure according to the resin manufacturer's process. The [Formlabs post-curing guide](https://formlabs-media.formlabs.com/rs/060-UIG-504/images/A-Guide-to-Post-Curing-Formlabs-Resins.pdf) documents why cure conditions affect final part properties.
+- Do not assume that a resin's marketing name or visual transparency gives the refractive index needed by the solver. For example, [Formlabs' published data for Clear Resin V4](https://formlabs.com/global/support/Optical-properties-of-selected-Formlabs-SLA-resins/) lists an index of about 1.508 at 589 nm, while this prototype currently assumes `1.55`. Measure or obtain the value for the exact resin, wavelength, and cure state.
+- Sanding, polishing, coating, or solvent treatment can improve transmission while changing the designed surface. Measure the resulting geometry rather than treating the post-processing step as optically neutral.
+- Validate with a projected grid and the intended source/receiver arrangement. A clear-looking part can still produce haze, blur, or a shifted caustic.
+
+### Manufacturing options
+
+| Process | Useful first application | Main risks | Fit with this repository |
+| --- | --- | --- | --- |
+| **Clear SLA** | Fast geometry and projection prototypes | Layer texture, supports, haze, cure/shrinkage, resin-dependent index | Good for qualitative validation after calibration; not proof of optical accuracy |
+| **CNC milling plus polishing** | Durable plastic or metal freeform surfaces | Tool-radius and toolpath limits, scallops, access, polishing-induced shape error | Requires manufacturing-aware offsets, surface metrology, and forward optical validation |
+| **Laser etching or ablation** | Planar image marks, textures, or controlled scattering on suitable materials | Heat-affected zones, roughness, limited depth control, diffuse rather than specular output | Not a drop-in replacement for the current transmissive lens geometry |
+| **Machined and polished metal mirror** | Reflective caustics or shaped specular projections | Reflective rather than transmissive physics, BRDF/roughness, alignment, self-occlusion | Requires a reflection-specific solver or optimization path |
+
+CNC is most useful when the optical surface can be reached by the cutter and the remaining tool marks are either acceptable or removed by a controlled finishing process. Laser processing is often better treated as patterning or roughness control than as a way to reproduce the current freeform refractive surface.
+
+### Reflective image projections
+
+The current executable designs a transmissive refractive lens under parallel incident light and a fixed refractive index. A metal projection surface cannot be enabled by changing the material label: the mapping must use the reflection law, source direction, receiver pose, visibility and self-occlusion, and a model of mirror roughness or the bidirectional reflectance distribution. The [Light in Power](https://doi.org/10.1145/3272127.3275056) formulation is a relevant starting point for generalized reflective and refractive caustics.
+
+For a reflective branch, begin with a polished planar or low-curvature metal sample and a controlled collimated source. Compare the measured spot or image against a ray-traced forward model before adding texture, diffuse scattering, finite sources, or complex multi-bounce geometry.
+
+### Recommended fabrication path
+
+1. Characterize one clear resin with calibration geometry, measured dimensions, cure state, and refractive index.
+2. Add the actual material index, source geometry, receiver pose, and measured surface finish to the forward model.
+3. Compare low-resolution predicted and measured irradiance before increasing OT or mesh resolution.
+4. Add manufacturing penalties for minimum feature size, slope, curvature, support access, and post-processing allowance.
+5. Treat CNC, laser-etched, and reflective-metal workflows as separate calibrated process branches rather than assuming the SLA model transfers unchanged.
+
+These steps are future engineering guidance; the current repository does not implement resin calibration, manufacturing compensation, reflective caustic design, or measured-image optimization.
+
 ## License
 
 The core transport solver and caustic-design utility are provided under the [GNU General Public License v3](https://www.gnu.org/licenses/gpl-3.0.html). Some imported OT utility code is provided under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/); retain the applicable file headers when redistributing.
@@ -361,3 +403,7 @@ The core transport solver and caustic-design utility are provided under the [GNU
 [8] Congli Wang, Ni Chen, and Wolfgang Heidrich. _dO: A differentiable engine for Deep Lens design of computational imaging systems_. IEEE Transactions on Computational Imaging, 2022. [[DOI]](https://doi.org/10.1109/TCI.2022.3212837) [[code]](https://github.com/vccimaging/DiffOptics)
 
 [9] Matthew J. Filipovich and A. I. Lvovsky. _TorchOptics: An open-source Python library for differentiable Fourier optics simulations_. Computer Physics Communications. [[arXiv]](https://arxiv.org/abs/2411.18591) [[code]](https://github.com/MatthewFilipovich/torchoptics)
+
+[10] Formlabs. _Optical properties of selected Formlabs SLA resins_. [[documentation]](https://formlabs.com/global/support/Optical-properties-of-selected-Formlabs-SLA-resins/)
+
+[11] Formlabs. _A Guide to Post-Curing Formlabs Resins_. [[guide]](https://formlabs-media.formlabs.com/rs/060-UIG-504/images/A-Guide-to-Post-Curing-Formlabs-Resins.pdf)
