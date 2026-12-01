@@ -1,6 +1,5 @@
+cmake_minimum_required(VERSION 3.10)
 project(otmap)
-
-cmake_minimum_required(VERSION 3.2.0)
 
 set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 
@@ -105,9 +104,9 @@ set(OTSOLVER_HEADER_FILES
 
 add_definitions(-DDATA_DIR="${PROJECT_SOURCE_DIR}/data")
 
-if(NOT WIN32)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|i.86)$")
    add_definitions(-DENABLE_SSE_MODE)
-else()
+elseif(WIN32)
     add_definitions(-D_USE_MATH_DEFINES)
 endif()
 
