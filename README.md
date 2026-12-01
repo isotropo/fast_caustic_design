@@ -223,6 +223,94 @@ otapputils  image/parser/normal-integration utilities
 caustic_design  final executable
 ```
 
+## Computational-caustics state of the art
+
+### Where this repository fits
+This snapshot reflects the open-source tools and papers reviewed in 2026; availability, APIs, and maintenance status can change.
+
+This project is a specialized geometric-optics caustic designer, not a general optical-design package. Its distinctive choice is a two-stage solver:
+
+1. use optimal transport to create an energy-aware 2D correspondence between source and target irradiance;
+2. use inverse Snell law plus normal integration to recover a 3D refractive surface.
+
+That remains a strong baseline for parallel or effectively collimated illumination and high-contrast image caustics. The current frontier is increasingly hybrid: global OT or visibility-based transport supplies a good large-scale assignment, while differentiable ray/flux rendering supplies local image losses, finite-source modeling, and fabrication constraints.
+
+No single open-source project found in this review is a drop-in replacement that combines high-contrast caustic-specific OT, robust finite-source modeling, differentiable rendering, and manufacturing validation in one maintained package. The projects below are complementary rather than interchangeable.
+
+### Main algorithm families
+
+| Approach | Strengths | Trade-offs and relevance here |
+| --- | --- | --- |
+| **Poisson / continuous height-field integration** | Simple implementation, few dependencies, good teaching baseline | Smooth height fields and globally constrained mappings make high-contrast transitions and singular caustics difficult. See the predecessor [`poisson_caustic_design`](https://github.com/dylanmsu/poisson_caustic_design). |
+| **Semi-discrete OT / power diagrams** | Mass conservation, globally coherent maps, discontinuities, black regions, and point/curve concentration | Power-diagram geometry and adaptive sampling are more complex. The 2014 EPFL method is the foundational high-contrast reference; this repository trades some generality for a faster regular-grid solver. |
+| **Visibility diagrams and generalized transport** | Handles multiple reflector/refractor configurations, directional or finite-distance targets, and convexity/concavity constraints | More general geometry and visibility bookkeeping; not the implementation used here. See *Light in Power*. |
+| **End-to-end differentiable ray tracing** | Optimizes the actual rendered distribution and can include arbitrary parameterizations and fabrication losses | Gradients can be noisy or memory-intensive, and optimization is local without a strong initialization. See *dO*, *End-to-end Surface Optimization for Light Control*, and *DiffRayFlow*. |
+| **Finite-area or surface-source modeling** | Represents the multiple incident directions that blur a caustic under nearby LEDs or extended emitters | Requires a source model and flux-aware rendering; the current executable assumes one parallel incident direction. See *Computational Caustic Design for Surface Light Source*. |
+| **Wave-optics / differentiable Fourier propagation** | Captures diffraction, interference, phase, coherence, and diffractive optical elements | It is not a replacement for this geometric caustic solver at large-scale refractive surfaces, but it is the correct validation or design layer when feature sizes approach the wavelength. |
+
+### Open-source projects worth checking
+
+#### Direct caustic-design implementations
+- [EPFL Computational Caustics project](https://www.epfl.ch/labs/gcm/research-projects/computational-caustics/) — project overview, physical prototypes, and the foundational publication list. The [prototype gallery](https://www.epfl.ch/labs/gcm/research-projects/computational-caustics/caustics-prototypes/) is useful for understanding the intended fabricated output.
+
+- [`dylanmsu/poisson_caustic_design`](https://github.com/dylanmsu/poisson_caustic_design) — MIT-licensed C++ predecessor. It implements the Poisson-based continuous-surface method, exports solid OBJ geometry, and is easier to build than this project. Its own README identifies `fast_caustic_design` as the faster, higher-contrast successor.
+- [`isotropo/fast_caustic_design`](https://github.com/isotropo/fast_caustic_design) — this fork. The implementation is compact and useful for studying regular-grid OT, transport-map interpolation, inverse Snell law, and Ceres normal integration.
+- [`Graysonnwu/Caustic-Design`](https://github.com/Graysonnwu/Caustic-Design) — an older GUI-oriented C++ project with separate OT and target-surface stages, CGAL power diagrams, SuiteSparse, and Ceres. It is useful for historical comparison, but its Qt4/CGAL-era build instructions and repository-scale dependencies make it a poor modern default. Check the repository before reusing code; no clear license was exposed in the repository metadata reviewed here.
+
+#### Differentiable geometric optics
+
+- [`vccimaging/DiffOptics`](https://github.com/vccimaging/DiffOptics) — MIT-licensed PyTorch implementation of **dO**, with memory-efficient differentiable ray/surface intersections, adjoint backpropagation, and an included [`caustic_pyramid.py`](https://github.com/vccimaging/DiffOptics/blob/master/examples/caustic_pyramid.py) example. Strong starting point for replacing the fixed normal-integration loop with image-loss optimization.
+- [`optiland/optiland`](https://github.com/optiland/optiland) — MIT-licensed Python optical-design platform with NumPy and PyTorch backends, freeform surfaces, analysis tools, and differentiable ray tracing. It is broader than caustics and its non-sequential features are still marked pre-release, but it is useful for material models, ray diagnostics, and comparative forward simulation.
+- [`mitsuba-renderer/mitsuba3`](https://github.com/mitsuba-renderer/mitsuba3) — research renderer with scalar, spectral, polarized, CPU, GPU, and differentiable variants. Use it as a high-quality forward/inverse-rendering reference or validation backend, not as a ready-made prescribed-irradiance caustic optimizer. Its BSD-style license includes an additional enhancements clause; read the upstream `LICENSE` before embedding it.
+- [`vccimaging/DeepLens`](https://github.com/vccimaging/DeepLens) — Apache-2.0 PyTorch simulator spanning geometric ray tracing, wave propagation, hybrid ray-wave models, and surrogate PSFs. It targets computational imaging and automated lens design rather than projected caustic artwork, but its modular differentiable models are relevant for extending this project.
+
+#### Wave and Fourier optics
+
+- [`MatthewFilipovich/torchoptics`](https://github.com/MatthewFilipovich/torchoptics) — MIT-licensed PyTorch library for differentiable Fourier optics, including scalar propagation, polarization, arbitrary spatial coherence, and trainable optical elements. Use it when diffraction or phase optimization matters; it does not solve this repository's geometric surface inverse problem.
+- [HCIPy](https://github.com/ehpor/hcipy) — MIT-licensed Python framework for wavefront propagation, adaptive optics, coronagraphy, and high-contrast imaging. It is an analysis and propagation toolkit, not a refractive-caustic surface designer.
+- [LightPipes for Python](https://github.com/opticspy/lightpipes) — BSD-3-Clause scalar wave-optics propagation package. Useful for an independent diffraction sanity check after exporting a surface, subject to the geometric-to-wave conversion required by the experiment.
+
+### Guides, project pages, and documentation
+
+- [Matt Ferraro's caustics engineering write-up](https://mattferraro.dev/posts/caustics-engineering) — an accessible implementation-oriented explanation of the Poisson-based approach.
+- [Mitsuba 3 inverse-rendering tutorial](https://mitsuba.readthedocs.io/en/latest/src/inverse_rendering/gradient_based_opt.html) — a practical differentiable-rendering example and optimization guide.
+- [Optiland documentation](https://www.optiland.org/docs/) — API, examples, validation, and differentiable ray-tracing workflows.
+- [TorchOptics documentation](https://torchoptics.readthedocs.io/en/stable/) — installation, Fourier propagation, and differentiable optical-element examples.
+
+### Practical decision guide
+
+- **Reproduce the current high-contrast image workflow:** start with this repository and the Schwartzburg et al. paper; validate transport direction with a uniform target and a single-dot target before increasing resolution.
+- **Learn the minimum viable algorithm:** start with `poisson_caustic_design`, then compare its Poisson integration against this project's OT map and Ceres integration.
+- **Optimize against the rendered image directly:** use dO or a custom PyTorch renderer. Keep OT as initialization or a coarse global update instead of asking gradient descent to discover the correspondence from scratch.
+- **Support nearby LEDs or other extended emitters:** model finite sources explicitly and use flux-conserving rendering. The 2026 surface-source paper is the most directly relevant recent reference found in this review; its paper provides the method, but no maintained public implementation was linked from the paper page.
+- **Design mirrors, directional outputs, or finite-distance receivers:** study *Light in Power* and visibility-diagram methods rather than assuming the quadratic-cost planar map used here.
+- **Account for diffraction or sub-wavelength structure:** use TorchOptics, LightPipes, or DeepLens for wave-aware simulation. Geometric Snell-law output alone cannot predict interference fringes.
+- **Validate fabrication and robustness:** add a forward renderer, manufacturability penalties, mesh/normal diagnostics, and measured-vs-simulated irradiance comparisons. A visually plausible OBJ is not evidence that the physical caustic will match.
+
+### Recommended reading order
+
+1. [High-contrast Computational Caustic Design](https://doi.org/10.1145/2601097.2601200) — problem definition, semi-discrete OT, singularities, discontinuities, and 3D optimization.
+2. [Poisson-Based Continuous Surface Generation for Goal-Based Caustics](http://www.cs.columbia.edu/~yonghao/tog14/yue-continuous-caustics-lens.pdf) — the simpler continuous/Poisson alternative and its limitations.
+3. [Instant Transport Maps on 2D Grids](https://hal.inria.fr/hal-01884157) — the grid-based transport-map technique used as the foundation for this repository.
+4. [Light in Power](https://doi.org/10.1145/3272127.3275056) — generalized visibility-diagram formulation for eight optical-component design problems.
+5. [End-to-end Surface Optimization for Light Control](https://doi.org/10.1145/3732284) — hybrid face-based OT updates plus differentiable rendering and fabrication constraints.
+6. [DiffRayFlow](https://doi.org/10.3390/photonics12121243) — discrete OT, differentiable ray tracing, finite-difference height fields, and adaptive multi-scale optimization.
+7. [Computational Caustic Design for Surface Light Source](https://doi.org/10.1109/TVCG.2025.3633081) — finite-area source modeling with optimized point-source mixtures and flux rendering.
+8. [dO / DiffOptics](https://doi.org/10.1109/TCI.2022.3212837) and [TorchOptics](https://arxiv.org/abs/2411.18591) — practical differentiable geometric and wave-optics building blocks.
+
+### What the literature suggests for this codebase
+
+The lowest-risk modernization path is hybrid rather than a rewrite:
+
+1. retain the current OT solver as a global, energy-aware initializer;
+2. add a deterministic forward caustic renderer and image/flux metrics;
+3. expose incident-source geometry, refractive index, receiver pose, and material loss;
+4. use differentiable local optimization for the surface after OT initialization;
+5. add finite-source and multi-wavelength validation before claiming physical accuracy;
+6. add fabrication constraints and measured irradiance regression tests.
+
+This sequence preserves the current algorithm's strongest property—globally coherent transport—while addressing its main gaps: idealized illumination, hardcoded optics, weak forward validation, and fixed integration heuristics.
+
 ## Known limitations and engineering findings
 
 This section records the current prototype behavior, not promises about a production optical solver.
@@ -256,3 +344,18 @@ The core transport solver and caustic-design utility are provided under the [GNU
 ## References
 
 [1] Georges Nader and Gael Guennebaud. _Instant Transport Maps on 2D Grids_. ACM Transactions on Graphics (Proceedings of SIGGRAPH Asia 2018). [[paper]](https://hal.inria.fr/hal-01884157) [[video]](https://www.youtube.com/watch?v=Ofz4-reJQRk)
+[2] Yuliy Schwartzburg, Romain Testuz, Andrea Tagliasacchi, and Mark Pauly. _High-contrast Computational Caustic Design_. ACM Transactions on Graphics, 2014. [[DOI]](https://doi.org/10.1145/2601097.2601200) [[EPFL record]](https://infoscience.epfl.ch/entities/publication/d13e8a01-c1e9-4e8e-ae52-f5cad3ada804) [[open PDF]](https://theialab.ca/pubs/schwartzburg2014caustics.pdf)
+
+[3] Yonghao Yue, Kei Iwasaki, Bing-Yu Chen, Yoshinori Dobashi, and Tomoyuki Nishita. _Poisson-Based Continuous Surface Generation for Goal-Based Caustics_. ACM Transactions on Graphics, 2014. [[open PDF]](http://www.cs.columbia.edu/~yonghao/tog14/yue-continuous-caustics-lens.pdf) [[code derived from this method]](https://github.com/dylanmsu/poisson_caustic_design)
+
+[4] Jocelyn Meyron, Quentin Mérigot, and Boris Thibert. _Light in Power: A General and Parameter-free Algorithm for Caustic Design_. ACM Transactions on Graphics, 2018. [[DOI]](https://doi.org/10.1145/3272127.3275056) [[arXiv]](https://arxiv.org/abs/1708.04820)
+
+[5] Yuou Sun, Bailin Deng, and Juyong Zhang. _End-to-end Surface Optimization for Light Control_. ACM Transactions on Graphics, 2025. [[DOI]](https://doi.org/10.1145/3732284)
+
+[6] Liang Wang, Jun Chang, Yunan Wu, Ning Ma, and Yanhong Xie. _DiffRayFlow: A Differentiable Freeform Optical Design Engine Based on Discrete Optimal Transport_. Photonics, 2025. [[DOI]](https://doi.org/10.3390/photonics12121243) [[open article]](https://www.mdpi.com/2304-6732/12/12/1243)
+
+[7] Sizhuo Zhou, Yuou Sun, Bailin Deng, and Juyong Zhang. _Computational Caustic Design for Surface Light Source_. IEEE Transactions on Visualization and Computer Graphics, 2026. [[DOI]](https://doi.org/10.1109/TVCG.2025.3633081) [[arXiv]](https://arxiv.org/abs/2511.09361)
+
+[8] Congli Wang, Ni Chen, and Wolfgang Heidrich. _dO: A differentiable engine for Deep Lens design of computational imaging systems_. IEEE Transactions on Computational Imaging, 2022. [[DOI]](https://doi.org/10.1109/TCI.2022.3212837) [[code]](https://github.com/vccimaging/DiffOptics)
+
+[9] Matthew J. Filipovich and A. I. Lvovsky. _TorchOptics: An open-source Python library for differentiable Fourier optics simulations_. Computer Physics Communications. [[arXiv]](https://arxiv.org/abs/2411.18591) [[code]](https://github.com/MatthewFilipovich/torchoptics)
