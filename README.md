@@ -223,9 +223,35 @@ otapputils  image/parser/normal-integration utilities
 caustic_design  final executable
 ```
 
-## Computational-caustics state of the art
+## Known limitations and engineering findings
 
-### Where this repository fits
+This section records the current prototype behavior, not promises about a production optical solver.
+
+- **No automated test target exists.** Validation currently requires running the executable and inspecting the generated geometry or a simulated projection.
+- **The Eigen submodule must be initialized.** A fresh checkout without `git submodule update --init --recursive` cannot use the expected Eigen headers.
+- **Ceres is mandatory.** CMake declares it required because normal integration depends on it.
+- **Cholmod is optional but important for performance.** The fallback sparse factorization is expected to be slower at high resolutions.
+- **The transport direction needs explicit regression coverage.** The solver represents density through forward-mesh face areas, while the application composes forward and inverse maps in several places. A uniform target and a single-dot target should be used to verify coordinate direction before changing optical code.
+- **The source and target matrices are normalized independently.** This makes the solver robust to image brightness ranges but discards absolute energy scaling.
+- **Geometry and optics are hardcoded in the executable.** Point light sources, arbitrary incident directions, reflective caustics, generic domains, and configurable refractive indices are not exposed through the current CLI.
+- **Degenerate geometry is not defended everywhere.** Normalization paths assume non-zero vectors; folded or degenerate surfaces can produce invalid values.
+- **Normal integration is prototype-oriented.** It uses fixed residual weights, ten outer iterations, a fixed Ceres iteration limit, and a fixed thread count.
+- **README examples must use `-mesh_width`.** The older `-width` spelling is not parsed by the current executable.
+
+## Verification status
+
+Repository inspection confirms the source layout, CMake target graph, CLI defaults, OT pipeline, normal-integration pipeline, and OBJ export path described above.
+
+The following were not established by repository inspection alone:
+
+- a successful local CMake configure
+- a successful full build
+- a successful end-to-end OBJ generation run
+- optical accuracy against the example simulation images
+
+## Research context and open-source ecosystem
+
+### Position in the field
 This snapshot reflects the open-source tools and papers reviewed in 2026; availability, APIs, and maintenance status can change.
 
 This project is a specialized geometric-optics caustic designer, not a general optical-design package. Its distinctive choice is a two-stage solver:
@@ -300,7 +326,7 @@ The first subsection contains direct caustic implementations. The following subs
 7. [Computational Caustic Design for Surface Light Source](https://doi.org/10.1109/TVCG.2025.3633081) — finite-area source modeling with optimized point-source mixtures and flux rendering.
 8. [dO / DiffOptics](https://doi.org/10.1109/TCI.2022.3212837) and [TorchOptics](https://arxiv.org/abs/2411.18591) — practical differentiable geometric and wave-optics building blocks.
 
-### What the literature suggests for this codebase
+### Implications for this codebase
 
 The lowest-risk modernization path is hybrid rather than a rewrite:
 
@@ -312,32 +338,6 @@ The lowest-risk modernization path is hybrid rather than a rewrite:
 6. add fabrication constraints and measured irradiance regression tests.
 
 This sequence preserves the current algorithm's strongest property—globally coherent transport—while addressing its main gaps: idealized illumination, hardcoded optics, weak forward validation, and fixed integration heuristics.
-
-## Known limitations and engineering findings
-
-This section records the current prototype behavior, not promises about a production optical solver.
-
-- **No automated test target exists.** Validation currently requires running the executable and inspecting the generated geometry or a simulated projection.
-- **The Eigen submodule must be initialized.** A fresh checkout without `git submodule update --init --recursive` cannot use the expected Eigen headers.
-- **Ceres is mandatory.** CMake declares it required because normal integration depends on it.
-- **Cholmod is optional but important for performance.** The fallback sparse factorization is expected to be slower at high resolutions.
-- **The transport direction needs explicit regression coverage.** The solver represents density through forward-mesh face areas, while the application composes forward and inverse maps in several places. A uniform target and a single-dot target should be used to verify coordinate direction before changing optical code.
-- **The source and target matrices are normalized independently.** This makes the solver robust to image brightness ranges but discards absolute energy scaling.
-- **Geometry and optics are hardcoded in the executable.** Point light sources, arbitrary incident directions, reflective caustics, generic domains, and configurable refractive indices are not exposed through the current CLI.
-- **Degenerate geometry is not defended everywhere.** Normalization paths assume non-zero vectors; folded or degenerate surfaces can produce invalid values.
-- **Normal integration is prototype-oriented.** It uses fixed residual weights, ten outer iterations, a fixed Ceres iteration limit, and a fixed thread count.
-- **README examples must use `-mesh_width`.** The older `-width` spelling is not parsed by the current executable.
-
-## Verification status
-
-Repository inspection confirms the source layout, CMake target graph, CLI defaults, OT pipeline, normal-integration pipeline, and OBJ export path described above.
-
-The following were not established by repository inspection alone:
-
-- a successful local CMake configure
-- a successful full build
-- a successful end-to-end OBJ generation run
-- optical accuracy against the example simulation images
 
 ## License
 
