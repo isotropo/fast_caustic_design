@@ -112,23 +112,41 @@ The CMake configuration requires Ceres and PNG. Cholmod is optional; without it,
 
 ### macOS with Homebrew
 
-Install Xcode Command Line Tools and the required packages:
+Install Xcode Command Line Tools and the required packages on either Intel or Apple Silicon:
 
 ```bash
 xcode-select --install
 brew install cmake ninja ceres-solver libpng suite-sparse
 ```
 
-On current AppleClang/libc++ toolchains, the repository's original Eigen development snapshot can fail in sparse-matrix iterator code. Use the stable Eigen 3.4.1 checkout for this build:
+On current AppleClang/libc++ toolchains, the repository's original Eigen development snapshot can fail in sparse-matrix iterator code. Both architectures should use the stable Eigen 3.4.1 checkout:
 
 ```bash
 git submodule update --init --recursive
 git -C extern/eigen checkout 3.4.1
-cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-macos --parallel
 ```
 
-The executable is then `build-macos/caustic_design`. The source CMake configuration disables its x86 SSE control path on Apple Silicon automatically.
+#### Apple Silicon
+
+Build natively for arm64:
+
+```bash
+cmake -S . -B build-macos-arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-macos-arm64 --parallel
+```
+
+The executable is `build-macos-arm64/caustic_design`. The x86 SSE control path is disabled automatically on Apple Silicon.
+
+#### Intel macOS
+
+Build natively for x86_64:
+
+```bash
+cmake -S . -B build-macos-x86_64 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-macos-x86_64 --parallel
+```
+
+The executable is `build-macos-x86_64/caustic_design`. The x86 SSE control path is enabled automatically on Intel macOS.
 
 ### Generic CMake build
 
