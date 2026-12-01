@@ -126,6 +126,8 @@ git submodule update --init --recursive
 git -C extern/eigen checkout 3.4.1
 ```
 
+The second command changes only the local checkout inside the submodule; it does not update the Eigen revision recorded by this parent repository. Until the parent gitlink is moved to Eigen 3.4.1, fresh clones must repeat the checkout command after initializing submodules.
+
 #### Apple Silicon
 
 Build natively for arm64:
