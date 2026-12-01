@@ -108,7 +108,27 @@ Initialize the Eigen submodule before configuring:
 git submodule update --init --recursive
 ```
 
-The CMake configuration requires Ceres and PNG. Cholmod is optional; without it, the OT solver falls back to Eigen's `SimplicialLDLT` and can be significantly slower.
+The CMake configuration requires Ceres and PNG. Cholmod is optional; without it, the OT solver falls back to Eigen's `SimplicialLDLT` and can be significantly slower. The project requires C++17 and CMake 3.10 or newer.
+
+### macOS with Homebrew
+
+Install Xcode Command Line Tools and the required packages:
+
+```bash
+xcode-select --install
+brew install cmake ninja ceres-solver libpng suite-sparse
+```
+
+On current AppleClang/libc++ toolchains, the repository's original Eigen development snapshot can fail in sparse-matrix iterator code. Use the stable Eigen 3.4.1 checkout for this build:
+
+```bash
+git submodule update --init --recursive
+git -C extern/eigen checkout 3.4.1
+cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-macos --parallel
+```
+
+The executable is then `build-macos/caustic_design`. The source CMake configuration disables its x86 SSE control path on Apple Silicon automatically.
 
 ### Generic CMake build
 
@@ -242,12 +262,15 @@ This section records the current prototype behavior, not promises about a produc
 
 Repository inspection confirms the source layout, CMake target graph, CLI defaults, OT pipeline, normal-integration pipeline, and OBJ export path described above.
 
-The following were not established by repository inspection alone:
+Local macOS verification completed on Apple Silicon with:
 
-- a successful local CMake configure
-- a successful full build
-- a successful end-to-end OBJ generation run
-- optical accuracy against the example simulation images
+- CMake 4.4.5
+- Apple Clang 21
+- C++17
+- Homebrew Ceres 2.2.0, libpng, and SuiteSparse/Cholmod
+- stable Eigen 3.4.1 checked out in `extern/eigen`
+
+The project configured successfully with Ninja, built `caustic_design` successfully, and launched the executable to display its CLI usage. Configuration emits a non-fatal package-name warning from `cmake/FindCholmod.cmake`. No end-to-end OBJ generation or optical accuracy validation has been established.
 
 ## Research context and open-source ecosystem
 
