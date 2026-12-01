@@ -174,7 +174,16 @@ cmake -S . -B build `
 cmake --build build --config Release
 ```
 
+## Notes for coding agents and contributors
+
+- Read the relevant source and CMake files before editing; keep changes narrow and preserve the Eigen and CImg submodules.
+- Use a separate build directory such as `build-macos` or `build-agent` rather than changing the generator of an existing build directory.
+- There is currently no automated test target. After code changes, run the narrowest relevant build or CLI smoke test and inspect generated output when applicable.
+- A successful compilation does not establish optical correctness, fabrication suitability, or end-to-end OBJ quality. State those validations separately.
+- On Apple Silicon, follow the macOS build instructions above. The stable Eigen 3.4.1 checkout may be required with current AppleClang/libc++.
+
 ## How the implementation works
+
 
 ### 1. Density loading
 
